@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎴 A2 İngilizce Tüm Konular – 200 Soru</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Tasarım aynen korundu */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Fredoka', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(45deg, #FF6B9D, #2A9D8F);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .container { max-width: 800px; width: 100%; z-index: 1; }
+        .header { text-align: center; margin-bottom: 20px; color: white; }
+        .progress-info { background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 50px; display: inline-block; }
+        .flashcard-container { perspective: 1000px; margin-bottom: 30px; }
+        .flashcard { width: 100%; height: 450px; position: relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer; }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .flashcard-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 30px; padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+        .flashcard-front { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .flashcard-back { background: linear-gradient(135deg, #f093fb, #f5576c); transform: rotateY(180deg); color: white; }
+        .question-text { font-size: 2.5rem; text-align: center; font-weight: 700; }
+        .options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; margin-top: 20px; }
+        .option { background: white; padding: 15px; border-radius: 12px; color: #333; font-weight: 600; text-align: center; transition: 0.3s; }
+        .option.correct { background: #4CAF50 !important; color: white; }
+        .controls { display: flex; justify-content: center; gap: 15px; }
+        .btn { padding: 12px 25px; border-radius: 25px; border: none; cursor: pointer; font-weight: bold; background: white; }
+        .btn-next { background: #f5576c; color: white; }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } .flashcard { height: 550px; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎴 A2 Tüm Konular – 200 Soru</h1>
+            <div class="progress-info"><span id="currentQuestion">1</span> / <span id="totalQuestions">200</span></div>
+        </div>
+
+        <div id="completionSection" style="display: none; text-align: center; color: white;">
+            <h2>🎉 Tebrikler! 200 soruyu tamamladınız!</h2>
+            <button class="btn" onclick="location.reload()">Baştan Başla</button>
+        </div>
+
+        <div class="flashcard-container">
+            <div class="flashcard" id="flashcard" onclick="flipCard()">
+                <div class="flashcard-face flashcard-front">
+                    <div class="question-text" id="turkishQuestion"></div>
+                    <p style="margin-top: 20px; opacity: 0.8;">(Çeviriyi düşün ve tıkla)</p>
+                </div>
+                <div class="flashcard-face flashcard-back">
+                    <div class="question-text" id="englishQuestion" style="font-size: 2.5rem; margin-bottom: 20px;"></div>
+                    <div class="options" id="optionsContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="prevBtn" onclick="previousQuestion()">← Geri</button>
+            <button class="btn" onclick="showAnswer()">✓ Cevap</button>
+            <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">İleri →</button>
+        </div>
+    </div>
+
+    <script>
+        // 200 SORU – A2 TÜM KONULAR (olumlu, olumsuz, soru, emir karışık)
+        const questions = [
+            { "number": 1, "turkish": "Ben bir öğretmenim.", "english": "I ___ a teacher.", "options": [{ "text": "A) am", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) are", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 2, "turkish": "O (kız) İngilizce konuşmaz.", "english": "She ___ speak English.", "options": [{ "text": "A) doesn't", "correct": true }, { "text": "B) don't", "correct": false }, { "text": "C) isn't", "correct": false }, { "text": "D) aren't", "correct": false }] },
+            { "number": 3, "turkish": "Dün sinemaya gittin mi?", "english": "___ you go to the cinema yesterday?", "options": [{ "text": "A) Did", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Does", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 4, "turkish": "Lütfen kapıyı kapat!", "english": "Please ___ the door!", "options": [{ "text": "A) close", "correct": true }, { "text": "B) closes", "correct": false }, { "text": "C) closing", "correct": false }, { "text": "D) to close", "correct": false }] },
+            { "number": 5, "turkish": "Onlar şimdi futbol oynuyorlar.", "english": "They ___ football now.", "options": [{ "text": "A) are playing", "correct": true }, { "text": "B) play", "correct": false }, { "text": "C) plays", "correct": false }, { "text": "D) playing", "correct": false }] },
+            { "number": 6, "turkish": "Biz haftaya tatile gideceğiz.", "english": "We ___ on holiday next week.", "options": [{ "text": "A) are going", "correct": true }, { "text": "B) will go", "correct": false }, { "text": "C) go", "correct": false }, { "text": "D) went", "correct": false }] },
+            { "number": 7, "turkish": "Bu kitap o kitaptan daha ilginç.", "english": "This book is ___ than that one.", "options": [{ "text": "A) more interesting", "correct": true }, { "text": "B) interesting", "correct": false }, { "text": "C) most interesting", "correct": false }, { "text": "D) as interesting", "correct": false }] },
+            { "number": 8, "turkish": "Saat kaç?", "english": "___ time is it?", "options": [{ "text": "A) What", "correct": true }, { "text": "B) Which", "correct": false }, { "text": "C) Who", "correct": false }, { "text": "D) When", "correct": false }] },
+            { "number": 9, "turkish": "Ben yüzmeyi severim ama koşmayı sevmem.", "english": "I like swimming, but I ___ like running.", "options": [{ "text": "A) don't", "correct": true }, { "text": "B) doesn't", "correct": false }, { "text": "C) am not", "correct": false }, { "text": "D) not", "correct": false }] },
+            { "number": 10, "turkish": "Araba kullanabilir misin?", "english": "___ you drive?", "options": [{ "text": "A) Can", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Does", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 11, "turkish": "O (erkek) çok hızlı koşar.", "english": "He ___ very fast.", "options": [{ "text": "A) runs", "correct": true }, { "text": "B) run", "correct": false }, { "text": "C) is running", "correct": false }, { "text": "D) running", "correct": false }] },
+            { "number": 12, "turkish": "Biz dün akşam televizyon izlemedik.", "english": "We ___ TV last night.", "options": [{ "text": "A) didn't watch", "correct": true }, { "text": "B) don't watch", "correct": false }, { "text": "C) wasn't watch", "correct": false }, { "text": "D) not watched", "correct": false }] },
+            { "number": 13, "turkish": "Yarın okula gidecek misin?", "english": "___ you go to school tomorrow?", "options": [{ "text": "A) Will", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Did", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 14, "turkish": "Buraya gel!", "english": "___ here!", "options": [{ "text": "A) Come", "correct": true }, { "text": "B) Comes", "correct": false }, { "text": "C) Coming", "correct": false }, { "text": "D) To come", "correct": false }] },
+            { "number": 15, "turkish": "O (kız) şu anda kitap okuyor.", "english": "She ___ a book now.", "options": [{ "text": "A) is reading", "correct": true }, { "text": "B) reads", "correct": false }, { "text": "C) read", "correct": false }, { "text": "D) reading", "correct": false }] },
+            { "number": 16, "turkish": "Ben İtalyanım, İspanyol değilim.", "english": "I ___ Italian, not Spanish.", "options": [{ "text": "A) am", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) are", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 17, "turkish": "O (erkek) kahve sever mi?", "english": "___ he like coffee?", "options": [{ "text": "A) Does", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Is", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 18, "turkish": "En yüksek dağ hangisi?", "english": "___ is the highest mountain?", "options": [{ "text": "A) Which", "correct": true }, { "text": "B) What", "correct": false }, { "text": "C) Who", "correct": false }, { "text": "D) Where", "correct": false }] },
+            { "number": 19, "turkish": "Bu benim kalemim.", "english": "This is ___ pen.", "options": [{ "text": "A) my", "correct": true }, { "text": "B) mine", "correct": false }, { "text": "C) me", "correct": false }, { "text": "D) I", "correct": false }] },
+            { "number": 20, "turkish": "Onların arabası çok pahalı.", "english": "___ car is very expensive.", "options": [{ "text": "A) Their", "correct": true }, { "text": "B) They", "correct": false }, { "text": "C) Them", "correct": false }, { "text": "D) Theirs", "correct": false }] },
+            { "number": 21, "turkish": "Dün geç mi yattın?", "english": "Did you ___ late last night?", "options": [{ "text": "A) sleep", "correct": true }, { "text": "B) slept", "correct": false }, { "text": "C) sleeping", "correct": false }, { "text": "D) to sleep", "correct": false }] },
+            { "number": 22, "turkish": "Yapma!", "english": "___ do that!", "options": [{ "text": "A) Don't", "correct": true }, { "text": "B) Doesn't", "correct": false }, { "text": "C) Not", "correct": false }, { "text": "D) No", "correct": false }] },
+            { "number": 23, "turkish": "O (kız) daha önce Paris'e gitmedi.", "english": "She ___ never been to Paris.", "options": [{ "text": "A) has", "correct": true }, { "text": "B) have", "correct": false }, { "text": "C) is", "correct": false }, { "text": "D) was", "correct": false }] },
+            { "number": 24, "turkish": "Biz şu anda bekliyoruz.", "english": "We ___ waiting now.", "options": [{ "text": "A) are", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) am", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 25, "turkish": "Bu akşam dışarı çıkabilir miyiz?", "english": "___ we go out tonight?", "options": [{ "text": "A) Can", "correct": true }, { "text": "B) May", "correct": false }, { "text": "C) Do", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 26, "turkish": "O (erkek) her gün egzersiz yapmalı.", "english": "He ___ exercise every day.", "options": [{ "text": "A) should", "correct": true }, { "text": "B) must", "correct": false }, { "text": "C) can", "correct": false }, { "text": "D) would", "correct": false }] },
+            { "number": 27, "turkish": "Bu benim defterim.", "english": "This notebook is ___.", "options": [{ "text": "A) mine", "correct": true }, { "text": "B) my", "correct": false }, { "text": "C) me", "correct": false }, { "text": "D) I", "correct": false }] },
+            { "number": 28, "turkish": "O (kız) benden daha genç.", "english": "She is ___ than me.", "options": [{ "text": "A) younger", "correct": true }, { "text": "B) young", "correct": false }, { "text": "C) more young", "correct": false }, { "text": "D) the youngest", "correct": false }] },
+            { "number": 29, "turkish": "Dün ne yaptın?", "english": "What ___ you do yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) done", "correct": false }] },
+            { "number": 30, "turkish": "Sessiz ol!", "english": "___ quiet!", "options": [{ "text": "A) Be", "correct": true }, { "text": "B) Is", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Am", "correct": false }] },
+            { "number": 31, "turkish": "Biz her yaz tatile gideriz.", "english": "We ___ on holiday every summer.", "options": [{ "text": "A) go", "correct": true }, { "text": "B) goes", "correct": false }, { "text": "C) are going", "correct": false }, { "text": "D) went", "correct": false }] },
+            { "number": 32, "turkish": "O (erkek) şu anda uyumuyor.", "english": "He ___ sleeping now.", "options": [{ "text": "A) isn't", "correct": true }, { "text": "B) aren't", "correct": false }, { "text": "C) don't", "correct": false }, { "text": "D) doesn't", "correct": false }] },
+            { "number": 33, "turkish": "Yarın yağmur yağacak mı?", "english": "___ it rain tomorrow?", "options": [{ "text": "A) Will", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Is", "correct": false }, { "text": "D) Can", "correct": false }] },
+            { "number": 34, "turkish": "Lütfen geç kalma!", "english": "Please ___ late!", "options": [{ "text": "A) don't be", "correct": true }, { "text": "B) be not", "correct": false }, { "text": "C) not be", "correct": false }, { "text": "D) aren't", "correct": false }] },
+            { "number": 35, "turkish": "Onlar yeni bir araba aldı.", "english": "They ___ a new car.", "options": [{ "text": "A) bought", "correct": true }, { "text": "B) buy", "correct": false }, { "text": "C) have buy", "correct": false }, { "text": "D) did buy", "correct": false }] },
+            { "number": 36, "turkish": "Bu elbise çok güzel.", "english": "This dress is very ___.", "options": [{ "text": "A) beautiful", "correct": true }, { "text": "B) beauty", "correct": false }, { "text": "C) beautifully", "correct": false }, { "text": "D) more beautiful", "correct": false }] },
+            { "number": 37, "turkish": "Nerede oturuyorsun?", "english": "Where ___ you live?", "options": [{ "text": "A) do", "correct": true }, { "text": "B) does", "correct": false }, { "text": "C) are", "correct": false }, { "text": "D) is", "correct": false }] },
+            { "number": 38, "turkish": "Benim kedim var.", "english": "I ___ a cat.", "options": [{ "text": "A) have", "correct": true }, { "text": "B) has", "correct": false }, { "text": "C) am", "correct": false }, { "text": "D) had", "correct": false }] },
+            { "number": 39, "turkish": "O (kız) üzgün görünüyor.", "english": "She ___ sad.", "options": [{ "text": "A) looks", "correct": true }, { "text": "B) look", "correct": false }, { "text": "C) is looking", "correct": false }, { "text": "D) looking", "correct": false }] },
+            { "number": 40, "turkish": "Dün akşam ne izledin?", "english": "What ___ you watch last night?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 41, "turkish": "Yarın erken kalkmalıyım.", "english": "I ___ get up early tomorrow.", "options": [{ "text": "A) must", "correct": true }, { "text": "B) can", "correct": false }, { "text": "C) may", "correct": false }, { "text": "D) will", "correct": false }] },
+            { "number": 42, "turkish": "Bu senin mi?", "english": "Is this ___?", "options": [{ "text": "A) yours", "correct": true }, { "text": "B) your", "correct": false }, { "text": "C) you", "correct": false }, { "text": "D) yourself", "correct": false }] },
+            { "number": 43, "turkish": "O (erkek) bizden daha hızlı koşar.", "english": "He runs ___ than us.", "options": [{ "text": "A) faster", "correct": true }, { "text": "B) fast", "correct": false }, { "text": "C) more fast", "correct": false }, { "text": "D) fastest", "correct": false }] },
+            { "number": 44, "turkish": "Dün okula gitmedim.", "english": "I ___ go to school yesterday.", "options": [{ "text": "A) didn't", "correct": true }, { "text": "B) don't", "correct": false }, { "text": "C) wasn't", "correct": false }, { "text": "D) am not", "correct": false }] },
+            { "number": 45, "turkish": "Çalış!", "english": "___!", "options": [{ "text": "A) Work", "correct": true }, { "text": "B) Works", "correct": false }, { "text": "C) Working", "correct": false }, { "text": "D) To work", "correct": false }] },
+            { "number": 46, "turkish": "O (kız) İspanyolca konuşabiliyor mu?", "english": "___ she speak Spanish?", "options": [{ "text": "A) Can", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Is", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 47, "turkish": "Biz şimdi yemek yiyoruz.", "english": "We ___ lunch now.", "options": [{ "text": "A) are having", "correct": true }, { "text": "B) have", "correct": false }, { "text": "C) has", "correct": false }, { "text": "D) having", "correct": false }] },
+            { "number": 48, "turkish": "Bu en iyi film.", "english": "This is ___ best film.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 49, "turkish": "Onlar her Pazar kiliseye giderler.", "english": "They ___ to church every Sunday.", "options": [{ "text": "A) go", "correct": true }, { "text": "B) goes", "correct": false }, { "text": "C) are going", "correct": false }, { "text": "D) went", "correct": false }] },
+            { "number": 50, "turkish": "Senin adın ne?", "english": "What ___ your name?", "options": [{ "text": "A) is", "correct": true }, { "text": "B) are", "correct": false }, { "text": "C) am", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 51, "turkish": "O (erkek) doktor değil.", "english": "He ___ a doctor.", "options": [{ "text": "A) isn't", "correct": true }, { "text": "B) aren't", "correct": false }, { "text": "C) don't", "correct": false }, { "text": "D) doesn't", "correct": false }] },
+            { "number": 52, "turkish": "Dün neden ağladın?", "english": "Why ___ you cry yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 53, "turkish": "Bekle!", "english": "___!", "options": [{ "text": "A) Wait", "correct": true }, { "text": "B) Waits", "correct": false }, { "text": "C) Waiting", "correct": false }, { "text": "D) To wait", "correct": false }] },
+            { "number": 54, "turkish": "Onlar şu anda oynuyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are playing", "correct": true }, { "text": "B) play", "correct": false }, { "text": "C) plays", "correct": false }, { "text": "D) playing", "correct": false }] },
+            { "number": 55, "turkish": "Yarın arkadaşımı ziyaret edeceğim.", "english": "I ___ my friend tomorrow.", "options": [{ "text": "A) will visit", "correct": true }, { "text": "B) visit", "correct": false }, { "text": "C) visited", "correct": false }, { "text": "D) am visit", "correct": false }] },
+            { "number": 56, "turkish": "Bu çanta benim.", "english": "This bag is ___.", "options": [{ "text": "A) mine", "correct": true }, { "text": "B) my", "correct": false }, { "text": "C) me", "correct": false }, { "text": "D) I", "correct": false }] },
+            { "number": 57, "turkish": "O (kız) benden daha uzun.", "english": "She is ___ than me.", "options": [{ "text": "A) taller", "correct": true }, { "text": "B) tall", "correct": false }, { "text": "C) more tall", "correct": false }, { "text": "D) the tallest", "correct": false }] },
+            { "number": 58, "turkish": "Kahve içer misin?", "english": "___ you drink coffee?", "options": [{ "text": "A) Do", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Can", "correct": false }] },
+            { "number": 59, "turkish": "O (erkek) her zaman geç kalır.", "english": "He is always ___.", "options": [{ "text": "A) late", "correct": true }, { "text": "B) lately", "correct": false }, { "text": "C) later", "correct": false }, { "text": "D) latest", "correct": false }] },
+            { "number": 60, "turkish": "Dün gece çok eğlendik.", "english": "We ___ a lot last night.", "options": [{ "text": "A) enjoyed", "correct": true }, { "text": "B) enjoy", "correct": false }, { "text": "C) have enjoyed", "correct": false }, { "text": "D) did enjoy", "correct": false }] },
+            { "number": 61, "turkish": "Yarın erken gel!", "english": "___ early tomorrow!", "options": [{ "text": "A) Come", "correct": true }, { "text": "B) Comes", "correct": false }, { "text": "C) Coming", "correct": false }, { "text": "D) To come", "correct": false }] },
+            { "number": 62, "turkish": "O (kız) şarkı söylemeyi sevmez.", "english": "She ___ singing.", "options": [{ "text": "A) doesn't like", "correct": true }, { "text": "B) don't like", "correct": false }, { "text": "C) isn't like", "correct": false }, { "text": "D) not like", "correct": false }] },
+            { "number": 63, "turkish": "Bu odada kaç sandalye var?", "english": "How many chairs ___ in this room?", "options": [{ "text": "A) are there", "correct": true }, { "text": "B) there are", "correct": false }, { "text": "C) is there", "correct": false }, { "text": "D) there is", "correct": false }] },
+            { "number": 64, "turkish": "Ben yorgunum.", "english": "I ___ tired.", "options": [{ "text": "A) am", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) are", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 65, "turkish": "O (erkek) İngilizce öğreniyor.", "english": "He ___ English.", "options": [{ "text": "A) is learning", "correct": true }, { "text": "B) learns", "correct": false }, { "text": "C) learn", "correct": false }, { "text": "D) learning", "correct": false }] },
+            { "number": 66, "turkish": "Dün akşam yemeğini nerede yedin?", "english": "Where ___ you have dinner last night?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 67, "turkish": "Lütfen otur!", "english": "Please ___ down!", "options": [{ "text": "A) sit", "correct": true }, { "text": "B) sits", "correct": false }, { "text": "C) sitting", "correct": false }, { "text": "D) to sit", "correct": false }] },
+            { "number": 68, "turkish": "Onlar sinemaya gitmek istiyorlar.", "english": "They ___ to go to the cinema.", "options": [{ "text": "A) want", "correct": true }, { "text": "B) wants", "correct": false }, { "text": "C) are wanting", "correct": false }, { "text": "D) wanted", "correct": false }] },
+            { "number": 69, "turkish": "Bu en kolay soru.", "english": "This is ___ easiest question.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 70, "turkish": "Ben futbol oynayamam.", "english": "I ___ play football.", "options": [{ "text": "A) can't", "correct": true }, { "text": "B) don't", "correct": false }, { "text": "C) am not", "correct": false }, { "text": "D) not", "correct": false }] },
+            { "number": 71, "turkish": "O (kız) ne dedi?", "english": "What ___ she say?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) said", "correct": false }] },
+            { "number": 72, "turkish": "Yarın hava soğuk olacak.", "english": "It ___ cold tomorrow.", "options": [{ "text": "A) will be", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) was", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 73, "turkish": "Bu benim arabam.", "english": "This is ___ car.", "options": [{ "text": "A) my", "correct": true }, { "text": "B) mine", "correct": false }, { "text": "C) me", "correct": false }, { "text": "D) I", "correct": false }] },
+            { "number": 74, "turkish": "O (erkek) şu anda banyo yapıyor.", "english": "He ___ a shower now.", "options": [{ "text": "A) is taking", "correct": true }, { "text": "B) takes", "correct": false }, { "text": "C) take", "correct": false }, { "text": "D) taking", "correct": false }] },
+            { "number": 75, "turkish": "Dün ne aldın?", "english": "What ___ you buy yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 76, "turkish": "Yavaş ol!", "english": "___ slow!", "options": [{ "text": "A) Be", "correct": true }, { "text": "B) Is", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Am", "correct": false }] },
+            { "number": 77, "turkish": "Onlar yorgun değiller.", "english": "They ___ tired.", "options": [{ "text": "A) aren't", "correct": true }, { "text": "B) isn't", "correct": false }, { "text": "C) don't", "correct": false }, { "text": "D) doesn't", "correct": false }] },
+            { "number": 78, "turkish": "Bu kitabı okudun mu?", "english": "___ you read this book?", "options": [{ "text": "A) Did", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Does", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 79, "turkish": "Yarın ne yapacaksın?", "english": "What ___ you do tomorrow?", "options": [{ "text": "A) will", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) did", "correct": false }, { "text": "D) are", "correct": false }] },
+            { "number": 80, "turkish": "O (kız) çok iyi dans eder.", "english": "She dances very ___.", "options": [{ "text": "A) well", "correct": true }, { "text": "B) good", "correct": false }, { "text": "C) better", "correct": false }, { "text": "D) best", "correct": false }] },
+            { "number": 81, "turkish": "Biz her sabah kahvaltı yaparız.", "english": "We ___ breakfast every morning.", "options": [{ "text": "A) have", "correct": true }, { "text": "B) has", "correct": false }, { "text": "C) are having", "correct": false }, { "text": "D) had", "correct": false }] },
+            { "number": 82, "turkish": "Dün onu gördün mü?", "english": "___ you see him yesterday?", "options": [{ "text": "A) Did", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Does", "correct": false }, { "text": "D) Were", "correct": false }] },
+            { "number": 83, "turkish": "Kapıyı aç!", "english": "___ the door!", "options": [{ "text": "A) Open", "correct": true }, { "text": "B) Opens", "correct": false }, { "text": "C) Opening", "correct": false }, { "text": "D) To open", "correct": false }] },
+            { "number": 84, "turkish": "Onlar şimdi uyuyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are sleeping", "correct": true }, { "text": "B) sleep", "correct": false }, { "text": "C) sleeps", "correct": false }, { "text": "D) sleeping", "correct": false }] },
+            { "number": 85, "turkish": "Yarın akşam dışarı çıkacağız.", "english": "We ___ out tomorrow evening.", "options": [{ "text": "A) will go", "correct": true }, { "text": "B) go", "correct": false }, { "text": "C) went", "correct": false }, { "text": "D) are going", "correct": false }] },
+            { "number": 86, "turkish": "Bu en güzel çiçek.", "english": "This is ___ most beautiful flower.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 87, "turkish": "O (erkek) benden daha şişman.", "english": "He is ___ than me.", "options": [{ "text": "A) fatter", "correct": true }, { "text": "B) fat", "correct": false }, { "text": "C) more fat", "correct": false }, { "text": "D) fattest", "correct": false }] },
+            { "number": 88, "turkish": "Neden gülüyorsun?", "english": "Why ___ you laughing?", "options": [{ "text": "A) are", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) is", "correct": false }] },
+            { "number": 89, "turkish": "O (kız) üç dil konuşabilir.", "english": "She ___ speak three languages.", "options": [{ "text": "A) can", "correct": true }, { "text": "B) does", "correct": false }, { "text": "C) is", "correct": false }, { "text": "D) has", "correct": false }] },
+            { "number": 90, "turkish": "Dün akşam televizyon izledim.", "english": "I ___ TV last night.", "options": [{ "text": "A) watched", "correct": true }, { "text": "B) watch", "correct": false }, { "text": "C) have watched", "correct": false }, { "text": "D) did watch", "correct": false }] },
+            { "number": 91, "turkish": "Yarın geç kalma!", "english": "___ late tomorrow!", "options": [{ "text": "A) Don't be", "correct": true }, { "text": "B) Be not", "correct": false }, { "text": "C) Not be", "correct": false }, { "text": "D) Aren't", "correct": false }] },
+            { "number": 92, "turkish": "O (erkek) okula otobüsle gider.", "english": "He ___ to school by bus.", "options": [{ "text": "A) goes", "correct": true }, { "text": "B) go", "correct": false }, { "text": "C) is going", "correct": false }, { "text": "D) went", "correct": false }] },
+            { "number": 93, "turkish": "Bu odada kimse yok.", "english": "There ___ nobody in this room.", "options": [{ "text": "A) is", "correct": true }, { "text": "B) are", "correct": false }, { "text": "C) be", "correct": false }, { "text": "D) have", "correct": false }] },
+            { "number": 94, "turkish": "Ben aç değilim.", "english": "I ___ hungry.", "options": [{ "text": "A) am not", "correct": true }, { "text": "B) isn't", "correct": false }, { "text": "C) aren't", "correct": false }, { "text": "D) don't", "correct": false }] },
+            { "number": 95, "turkish": "O (kız) şu anda ne yapıyor?", "english": "What ___ she doing now?", "options": [{ "text": "A) is", "correct": true }, { "text": "B) are", "correct": false }, { "text": "C) do", "correct": false }, { "text": "D) does", "correct": false }] },
+            { "number": 96, "turkish": "Dün neredeydin?", "english": "Where ___ you yesterday?", "options": [{ "text": "A) were", "correct": true }, { "text": "B) was", "correct": false }, { "text": "C) are", "correct": false }, { "text": "D) did", "correct": false }] },
+            { "number": 97, "turkish": "Sessizce oku!", "english": "___ quietly!", "options": [{ "text": "A) Read", "correct": true }, { "text": "B) Reads", "correct": false }, { "text": "C) Reading", "correct": false }, { "text": "D) To read", "correct": false }] },
+            { "number": 98, "turkish": "Onlar bizim arkadaşlarımız.", "english": "They are ___ friends.", "options": [{ "text": "A) our", "correct": true }, { "text": "B) us", "correct": false }, { "text": "C) ours", "correct": false }, { "text": "D) we", "correct": false }] },
+            { "number": 99, "turkish": "Bu daha ucuz.", "english": "This is ___.", "options": [{ "text": "A) cheaper", "correct": true }, { "text": "B) cheap", "correct": false }, { "text": "C) more cheap", "correct": false }, { "text": "D) cheapest", "correct": false }] },
+            { "number": 100, "turkish": "Ben her zaman erken kalkarım.", "english": "I always ___ up early.", "options": [{ "text": "A) get", "correct": true }, { "text": "B) gets", "correct": false }, { "text": "C) am getting", "correct": false }, { "text": "D) got", "correct": false }] },
+            { "number": 101, "turkish": "O (erkek) İngilizce konuşmaz.", "english": "He ___ speak English.", "options": [{ "text": "A) doesn't", "correct": true }, { "text": "B) don't", "correct": false }, { "text": "C) isn't", "correct": false }, { "text": "D) aren't", "correct": false }] },
+            { "number": 102, "turkish": "Dün kaçta uyudun?", "english": "What time ___ you sleep last night?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 103, "turkish": "Yemeğini ye!", "english": "___ your meal!", "options": [{ "text": "A) Eat", "correct": true }, { "text": "B) Eats", "correct": false }, { "text": "C) Eating", "correct": false }, { "text": "D) To eat", "correct": false }] },
+            { "number": 104, "turkish": "Onlar şu anda çalışıyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are working", "correct": true }, { "text": "B) work", "correct": false }, { "text": "C) works", "correct": false }, { "text": "D) working", "correct": false }] },
+            { "number": 105, "turkish": "Yarın yağmur yağmayacak.", "english": "It ___ rain tomorrow.", "options": [{ "text": "A) won't", "correct": true }, { "text": "B) doesn't", "correct": false }, { "text": "C) isn't", "correct": false }, { "text": "D) aren't", "correct": false }] },
+            { "number": 106, "turkish": "Bu kitap daha ilginç.", "english": "This book is ___ interesting.", "options": [{ "text": "A) more", "correct": true }, { "text": "B) most", "correct": false }, { "text": "C) much", "correct": false }, { "text": "D) very", "correct": false }] },
+            { "number": 107, "turkish": "Bu senin kalemin mi?", "english": "Is this ___ pen?", "options": [{ "text": "A) your", "correct": true }, { "text": "B) yours", "correct": false }, { "text": "C) you", "correct": false }, { "text": "D) yourself", "correct": false }] },
+            { "number": 108, "turkish": "O (kız) çok iyi piyano çalar.", "english": "She plays piano very ___.", "options": [{ "text": "A) well", "correct": true }, { "text": "B) good", "correct": false }, { "text": "C) better", "correct": false }, { "text": "D) best", "correct": false }] },
+            { "number": 109, "turkish": "Biz dün geç uyuduk.", "english": "We ___ late last night.", "options": [{ "text": "A) slept", "correct": true }, { "text": "B) sleep", "correct": false }, { "text": "C) have slept", "correct": false }, { "text": "D) did sleep", "correct": false }] },
+            { "number": 110, "turkish": "Yarın erken gelmelisin.", "english": "You ___ come early tomorrow.", "options": [{ "text": "A) must", "correct": true }, { "text": "B) can", "correct": false }, { "text": "C) may", "correct": false }, { "text": "D) will", "correct": false }] },
+            { "number": 111, "turkish": "Beni dinle!", "english": "___ to me!", "options": [{ "text": "A) Listen", "correct": true }, { "text": "B) Listens", "correct": false }, { "text": "C) Listening", "correct": false }, { "text": "D) To listen", "correct": false }] },
+            { "number": 112, "turkish": "O (erkek) şu anda araba kullanıyor.", "english": "He ___ a car now.", "options": [{ "text": "A) is driving", "correct": true }, { "text": "B) drives", "correct": false }, { "text": "C) drive", "correct": false }, { "text": "D) driving", "correct": false }] },
+            { "number": 113, "turkish": "Dün ne yedin?", "english": "What ___ you eat yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 114, "turkish": "Bu en pahalı otel.", "english": "This is ___ most expensive hotel.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 115, "turkish": "Onların evi büyük.", "english": "___ house is big.", "options": [{ "text": "A) Their", "correct": true }, { "text": "B) They", "correct": false }, { "text": "C) Them", "correct": false }, { "text": "D) Theirs", "correct": false }] },
+            { "number": 116, "turkish": "O (kız) benden daha akıllı.", "english": "She is ___ than me.", "options": [{ "text": "A) smarter", "correct": true }, { "text": "B) smart", "correct": false }, { "text": "C) more smart", "correct": false }, { "text": "D) smartest", "correct": false }] },
+            { "number": 117, "turkish": "Kahve sever misin?", "english": "___ you like coffee?", "options": [{ "text": "A) Do", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Can", "correct": false }] },
+            { "number": 118, "turkish": "O (erkek) her akşam kitap okur.", "english": "He ___ a book every evening.", "options": [{ "text": "A) reads", "correct": true }, { "text": "B) read", "correct": false }, { "text": "C) is reading", "correct": false }, { "text": "D) reading", "correct": false }] },
+            { "number": 119, "turkish": "Dün akşam film izlemedik.", "english": "We ___ a film last night.", "options": [{ "text": "A) didn't watch", "correct": true }, { "text": "B) don't watch", "correct": false }, { "text": "C) weren't watch", "correct": false }, { "text": "D) not watched", "correct": false }] },
+            { "number": 120, "turkish": "Çabuk ol!", "english": "___ quick!", "options": [{ "text": "A) Be", "correct": true }, { "text": "B) Is", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Am", "correct": false }] },
+            { "number": 121, "turkish": "Onlar şu anda gülüyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are laughing", "correct": true }, { "text": "B) laugh", "correct": false }, { "text": "C) laughs", "correct": false }, { "text": "D) laughing", "correct": false }] },
+            { "number": 122, "turkish": "Yarın arkadaşım gelecek.", "english": "My friend ___ tomorrow.", "options": [{ "text": "A) will come", "correct": true }, { "text": "B) comes", "correct": false }, { "text": "C) came", "correct": false }, { "text": "D) is coming", "correct": false }] },
+            { "number": 123, "turkish": "Bu benim evim.", "english": "This is ___ house.", "options": [{ "text": "A) my", "correct": true }, { "text": "B) mine", "correct": false }, { "text": "C) me", "correct": false }, { "text": "D) I", "correct": false }] },
+            { "number": 124, "turkish": "O (kız) İngilizce öğreniyor mu?", "english": "___ she learning English?", "options": [{ "text": "A) Is", "correct": true }, { "text": "B) Are", "correct": false }, { "text": "C) Do", "correct": false }, { "text": "D) Does", "correct": false }] },
+            { "number": 125, "turkish": "Dün ne içtin?", "english": "What ___ you drink yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 126, "turkish": "Lütfen konuşma!", "english": "Please ___!", "options": [{ "text": "A) don't speak", "correct": true }, { "text": "B) not speak", "correct": false }, { "text": "C) speak not", "correct": false }, { "text": "D) doesn't speak", "correct": false }] },
+            { "number": 127, "turkish": "O (erkek) çok zengin.", "english": "He is very ___.", "options": [{ "text": "A) rich", "correct": true }, { "text": "B) richer", "correct": false }, { "text": "C) richest", "correct": false }, { "text": "D) more rich", "correct": false }] },
+            { "number": 128, "turkish": "Biz her yaz denize gireriz.", "english": "We ___ in the sea every summer.", "options": [{ "text": "A) swim", "correct": true }, { "text": "B) swims", "correct": false }, { "text": "C) are swimming", "correct": false }, { "text": "D) swam", "correct": false }] },
+            { "number": 129, "turkish": "Dün onu aradın mı?", "english": "___ you call him yesterday?", "options": [{ "text": "A) Did", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Does", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 130, "turkish": "Yarın erken kalkacağım.", "english": "I ___ get up early tomorrow.", "options": [{ "text": "A) will", "correct": true }, { "text": "B) am", "correct": false }, { "text": "C) was", "correct": false }, { "text": "D) have", "correct": false }] },
+            { "number": 131, "turkish": "Bu en kötü gün.", "english": "This is ___ worst day.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 132, "turkish": "O (kız) benden daha güzel.", "english": "She is ___ than me.", "options": [{ "text": "A) more beautiful", "correct": true }, { "text": "B) beautiful", "correct": false }, { "text": "C) most beautiful", "correct": false }, { "text": "D) beautifully", "correct": false }] },
+            { "number": 133, "turkish": "Neden ağlıyorsun?", "english": "Why ___ you crying?", "options": [{ "text": "A) are", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) is", "correct": false }] },
+            { "number": 134, "turkish": "O (erkek) üç dil konuşabilir mi?", "english": "___ he speak three languages?", "options": [{ "text": "A) Can", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Is", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 135, "turkish": "Dün akşam erken yattım.", "english": "I ___ early last night.", "options": [{ "text": "A) went to bed", "correct": true }, { "text": "B) go to bed", "correct": false }, { "text": "C) have gone", "correct": false }, { "text": "D) was go", "correct": false }] },
+            { "number": 136, "turkish": "Yarın geç kalma!", "english": "___ late tomorrow!", "options": [{ "text": "A) Don't be", "correct": true }, { "text": "B) Be not", "correct": false }, { "text": "C) Not be", "correct": false }, { "text": "D) Aren't", "correct": false }] },
+            { "number": 137, "turkish": "O (kız) okula yürüyerek gider.", "english": "She ___ to school on foot.", "options": [{ "text": "A) goes", "correct": true }, { "text": "B) go", "correct": false }, { "text": "C) is going", "correct": false }, { "text": "D) went", "correct": false }] },
+            { "number": 138, "turkish": "Burada çok insan var.", "english": "There ___ a lot of people here.", "options": [{ "text": "A) are", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) be", "correct": false }, { "text": "D) have", "correct": false }] },
+            { "number": 139, "turkish": "Ben mutluyum.", "english": "I ___ happy.", "options": [{ "text": "A) am", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) are", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 140, "turkish": "O (erkek) şu anda ne okuyor?", "english": "What ___ he reading now?", "options": [{ "text": "A) is", "correct": true }, { "text": "B) are", "correct": false }, { "text": "C) do", "correct": false }, { "text": "D) does", "correct": false }] },
+            { "number": 141, "turkish": "Dün neden mutsuzdun?", "english": "Why ___ you unhappy yesterday?", "options": [{ "text": "A) were", "correct": true }, { "text": "B) was", "correct": false }, { "text": "C) did", "correct": false }, { "text": "D) are", "correct": false }] },
+            { "number": 142, "turkish": "Derin nefes al!", "english": "___ deeply!", "options": [{ "text": "A) Breathe", "correct": true }, { "text": "B) Breathes", "correct": false }, { "text": "C) Breathing", "correct": false }, { "text": "D) To breathe", "correct": false }] },
+            { "number": 143, "turkish": "Onlar bizim komşularımız.", "english": "They are ___ neighbors.", "options": [{ "text": "A) our", "correct": true }, { "text": "B) us", "correct": false }, { "text": "C) ours", "correct": false }, { "text": "D) we", "correct": false }] },
+            { "number": 144, "turkish": "Bu daha iyi.", "english": "This is ___.", "options": [{ "text": "A) better", "correct": true }, { "text": "B) good", "correct": false }, { "text": "C) best", "correct": false }, { "text": "D) more good", "correct": false }] },
+            { "number": 145, "turkish": "Ben her zaman geç kalırım.", "english": "I am always ___.", "options": [{ "text": "A) late", "correct": true }, { "text": "B) lately", "correct": false }, { "text": "C) later", "correct": false }, { "text": "D) latest", "correct": false }] },
+            { "number": 146, "turkish": "O (kız) et yemez.", "english": "She ___ eat meat.", "options": [{ "text": "A) doesn't", "correct": true }, { "text": "B) don't", "correct": false }, { "text": "C) isn't", "correct": false }, { "text": "D) aren't", "correct": false }] },
+            { "number": 147, "turkish": "Dün kaçta geldin?", "english": "What time ___ you arrive yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 148, "turkish": "Su iç!", "english": "___ water!", "options": [{ "text": "A) Drink", "correct": true }, { "text": "B) Drinks", "correct": false }, { "text": "C) Drinking", "correct": false }, { "text": "D) To drink", "correct": false }] },
+            { "number": 149, "turkish": "Onlar şu anda dans ediyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are dancing", "correct": true }, { "text": "B) dance", "correct": false }, { "text": "C) dances", "correct": false }, { "text": "D) dancing", "correct": false }] },
+            { "number": 150, "turkish": "Yarın hava güzel olacak.", "english": "It ___ nice tomorrow.", "options": [{ "text": "A) will be", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) was", "correct": false }, { "text": "D) be", "correct": false }] },
+            { "number": 151, "turkish": "Bu daha kolay.", "english": "This is ___.", "options": [{ "text": "A) easier", "correct": true }, { "text": "B) easy", "correct": false }, { "text": "C) more easy", "correct": false }, { "text": "D) easiest", "correct": false }] },
+            { "number": 152, "turkish": "Bu senin çantan mı?", "english": "Is this ___ bag?", "options": [{ "text": "A) your", "correct": true }, { "text": "B) yours", "correct": false }, { "text": "C) you", "correct": false }, { "text": "D) yourself", "correct": false }] },
+            { "number": 153, "turkish": "O (kız) çok hızlı koşar.", "english": "She runs very ___.", "options": [{ "text": "A) fast", "correct": true }, { "text": "B) faster", "correct": false }, { "text": "C) fastest", "correct": false }, { "text": "D) fastly", "correct": false }] },
+            { "number": 154, "turkish": "Biz dün alışveriş yaptık.", "english": "We ___ shopping yesterday.", "options": [{ "text": "A) went", "correct": true }, { "text": "B) go", "correct": false }, { "text": "C) have gone", "correct": false }, { "text": "D) did go", "correct": false }] },
+            { "number": 155, "turkish": "Yarın erken gelmelisin.", "english": "You ___ come early tomorrow.", "options": [{ "text": "A) should", "correct": true }, { "text": "B) can", "correct": false }, { "text": "C) may", "correct": false }, { "text": "D) will", "correct": false }] },
+            { "number": 156, "turkish": "Beni bekle!", "english": "___ for me!", "options": [{ "text": "A) Wait", "correct": true }, { "text": "B) Waits", "correct": false }, { "text": "C) Waiting", "correct": false }, { "text": "D) To wait", "correct": false }] },
+            { "number": 157, "turkish": "O (erkek) şu anda müzik dinliyor.", "english": "He ___ to music now.", "options": [{ "text": "A) is listening", "correct": true }, { "text": "B) listens", "correct": false }, { "text": "C) listen", "correct": false }, { "text": "D) listening", "correct": false }] },
+            { "number": 158, "turkish": "Dün ne giydin?", "english": "What ___ you wear yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 159, "turkish": "Bu en ucuz.", "english": "This is ___ cheapest.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 160, "turkish": "Onların bahçesi güzel.", "english": "___ garden is beautiful.", "options": [{ "text": "A) Their", "correct": true }, { "text": "B) They", "correct": false }, { "text": "C) Them", "correct": false }, { "text": "D) Theirs", "correct": false }] },
+            { "number": 161, "turkish": "O (kız) benden daha yaşlı.", "english": "She is ___ than me.", "options": [{ "text": "A) older", "correct": true }, { "text": "B) old", "correct": false }, { "text": "C) more old", "correct": false }, { "text": "D) oldest", "correct": false }] },
+            { "number": 162, "turkish": "Çay ister misin?", "english": "___ you want some tea?", "options": [{ "text": "A) Do", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Can", "correct": false }] },
+            { "number": 163, "turkish": "O (erkek) her gün spor yapar.", "english": "He ___ sports every day.", "options": [{ "text": "A) does", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) is doing", "correct": false }, { "text": "D) did", "correct": false }] },
+            { "number": 164, "turkish": "Dün akşam dışarı çıkmadık.", "english": "We ___ out last night.", "options": [{ "text": "A) didn't go", "correct": true }, { "text": "B) don't go", "correct": false }, { "text": "C) weren't go", "correct": false }, { "text": "D) not went", "correct": false }] },
+            { "number": 165, "turkish": "Dikkatli ol!", "english": "___ careful!", "options": [{ "text": "A) Be", "correct": true }, { "text": "B) Is", "correct": false }, { "text": "C) Are", "correct": false }, { "text": "D) Am", "correct": false }] },
+            { "number": 166, "turkish": "Onlar şu anda yüzüyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are swimming", "correct": true }, { "text": "B) swim", "correct": false }, { "text": "C) swims", "correct": false }, { "text": "D) swimming", "correct": false }] },
+            { "number": 167, "turkish": "Yarın kardeşim arayacak.", "english": "My brother ___ tomorrow.", "options": [{ "text": "A) will call", "correct": true }, { "text": "B) calls", "correct": false }, { "text": "C) called", "correct": false }, { "text": "D) is calling", "correct": false }] },
+            { "number": 168, "turkish": "Bu benim bilgisayarım.", "english": "This is ___ computer.", "options": [{ "text": "A) my", "correct": true }, { "text": "B) mine", "correct": false }, { "text": "C) me", "correct": false }, { "text": "D) I", "correct": false }] },
+            { "number": 169, "turkish": "O (kız) şu anda çalışıyor mu?", "english": "___ she working now?", "options": [{ "text": "A) Is", "correct": true }, { "text": "B) Are", "correct": false }, { "text": "C) Do", "correct": false }, { "text": "D) Does", "correct": false }] },
+            { "number": 170, "turkish": "Dün nereye gittin?", "english": "Where ___ you go yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 171, "turkish": "Lütfen bağırma!", "english": "Please ___!", "options": [{ "text": "A) don't shout", "correct": true }, { "text": "B) not shout", "correct": false }, { "text": "C) shout not", "correct": false }, { "text": "D) doesn't shout", "correct": false }] },
+            { "number": 172, "turkish": "O (erkek) çok komik.", "english": "He is very ___.", "options": [{ "text": "A) funny", "correct": true }, { "text": "B) funnier", "correct": false }, { "text": "C) funniest", "correct": false }, { "text": "D) more funny", "correct": false }] },
+            { "number": 173, "turkish": "Biz her akşam yürüyüş yaparız.", "english": "We ___ a walk every evening.", "options": [{ "text": "A) take", "correct": true }, { "text": "B) takes", "correct": false }, { "text": "C) are taking", "correct": false }, { "text": "D) took", "correct": false }] },
+            { "number": 174, "turkish": "Dün onunla konuştun mu?", "english": "___ you talk to him yesterday?", "options": [{ "text": "A) Did", "correct": true }, { "text": "B) Do", "correct": false }, { "text": "C) Does", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 175, "turkish": "Yarın geç kalkacağım.", "english": "I ___ get up late tomorrow.", "options": [{ "text": "A) will", "correct": true }, { "text": "B) am", "correct": false }, { "text": "C) was", "correct": false }, { "text": "D) have", "correct": false }] },
+            { "number": 176, "turkish": "Bu en iyi seçenek.", "english": "This is ___ best option.", "options": [{ "text": "A) the", "correct": true }, { "text": "B) a", "correct": false }, { "text": "C) an", "correct": false }, { "text": "D) —", "correct": false }] },
+            { "number": 177, "turkish": "O (kız) benden daha çalışkan.", "english": "She is ___ than me.", "options": [{ "text": "A) more hardworking", "correct": true }, { "text": "B) hardworking", "correct": false }, { "text": "C) most hardworking", "correct": false }, { "text": "D) hardworker", "correct": false }] },
+            { "number": 178, "turkish": "Neden koşuyorsun?", "english": "Why ___ you running?", "options": [{ "text": "A) are", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) is", "correct": false }] },
+            { "number": 179, "turkish": "O (erkek) yüzebilir mi?", "english": "___ he swim?", "options": [{ "text": "A) Can", "correct": true }, { "text": "B) Does", "correct": false }, { "text": "C) Is", "correct": false }, { "text": "D) Are", "correct": false }] },
+            { "number": 180, "turkish": "Dün akşam yemek yaptım.", "english": "I ___ dinner last night.", "options": [{ "text": "A) cooked", "correct": true }, { "text": "B) cook", "correct": false }, { "text": "C) have cooked", "correct": false }, { "text": "D) did cook", "correct": false }] },
+            { "number": 181, "turkish": "Yarın geç kalma!", "english": "___ late tomorrow!", "options": [{ "text": "A) Don't be", "correct": true }, { "text": "B) Be not", "correct": false }, { "text": "C) Not be", "correct": false }, { "text": "D) Aren't", "correct": false }] },
+            { "number": 182, "turkish": "O (kız) okula geç kalır.", "english": "She ___ late for school.", "options": [{ "text": "A) is always", "correct": true }, { "text": "B) always is", "correct": false }, { "text": "C) always", "correct": false }, { "text": "D) does always", "correct": false }] },
+            { "number": 183, "turkish": "Burada biraz süt var.", "english": "There ___ some milk here.", "options": [{ "text": "A) is", "correct": true }, { "text": "B) are", "correct": false }, { "text": "C) be", "correct": false }, { "text": "D) have", "correct": false }] },
+            { "number": 184, "turkish": "Ben hasta değilim.", "english": "I ___ ill.", "options": [{ "text": "A) am not", "correct": true }, { "text": "B) isn't", "correct": false }, { "text": "C) aren't", "correct": false }, { "text": "D) don't", "correct": false }] },
+            { "number": 185, "turkish": "O (erkek) şu anda ne yazıyor?", "english": "What ___ he writing now?", "options": [{ "text": "A) is", "correct": true }, { "text": "B) are", "correct": false }, { "text": "C) do", "correct": false }, { "text": "D) does", "correct": false }] },
+            { "number": 186, "turkish": "Dün neden mutluydun?", "english": "Why ___ you happy yesterday?", "options": [{ "text": "A) were", "correct": true }, { "text": "B) was", "correct": false }, { "text": "C) did", "correct": false }, { "text": "D) are", "correct": false }] },
+            { "number": 187, "turkish": "Yavaşça yürü!", "english": "___ slowly!", "options": [{ "text": "A) Walk", "correct": true }, { "text": "B) Walks", "correct": false }, { "text": "C) Walking", "correct": false }, { "text": "D) To walk", "correct": false }] },
+            { "number": 188, "turkish": "Onlar bizim öğrencilerimiz.", "english": "They are ___ students.", "options": [{ "text": "A) our", "correct": true }, { "text": "B) us", "correct": false }, { "text": "C) ours", "correct": false }, { "text": "D) we", "correct": false }] },
+            { "number": 189, "turkish": "Bu daha rahat.", "english": "This is more ___.", "options": [{ "text": "A) comfortable", "correct": true }, { "text": "B) comfort", "correct": false }, { "text": "C) comfortabler", "correct": false }, { "text": "D) comfortest", "correct": false }] },
+            { "number": 190, "turkish": "Ben her zaman doğruyu söylerim.", "english": "I always ___ the truth.", "options": [{ "text": "A) tell", "correct": true }, { "text": "B) tells", "correct": false }, { "text": "C) am telling", "correct": false }, { "text": "D) told", "correct": false }] },
+            { "number": 191, "turkish": "O (kız) kahve içmez.", "english": "She ___ drink coffee.", "options": [{ "text": "A) doesn't", "correct": true }, { "text": "B) don't", "correct": false }, { "text": "C) isn't", "correct": false }, { "text": "D) aren't", "correct": false }] },
+            { "number": 192, "turkish": "Dün kaçta kalktın?", "english": "What time ___ you get up yesterday?", "options": [{ "text": "A) did", "correct": true }, { "text": "B) do", "correct": false }, { "text": "C) does", "correct": false }, { "text": "D) were", "correct": false }] },
+            { "number": 193, "turkish": "Kitap oku!", "english": "___ a book!", "options": [{ "text": "A) Read", "correct": true }, { "text": "B) Reads", "correct": false }, { "text": "C) Reading", "correct": false }, { "text": "D) To read", "correct": false }] },
+            { "number": 194, "turkish": "Onlar şu anda gülümsüyorlar.", "english": "They ___ now.", "options": [{ "text": "A) are smiling", "correct": true }, { "text": "B) smile", "correct": false }, { "text": "C) smiles", "correct": false }, { "text": "D) smiling", "correct": false }] },
+            { "number": 195, "turkish": "Yarın kar yağacak.", "english": "It ___ snow tomorrow.", "options": [{ "text": "A) will", "correct": true }, { "text": "B) is", "correct": false }, { "text": "C) was", "correct": false }, { "text": "D) does", "correct": false }] },
+            { "number": 196, "turkish": "Bu daha pahalı.", "english": "This is more ___.", "options": [{ "text": "A) expensive", "correct": true }, { "text": "B) expensiver", "correct": false }, { "text": "C) expensivest", "correct": false }, { "text": "D) expense", "correct": false }] },
+            { "number": 197, "turkish": "Bu senin mi?", "english": "Is this ___?", "options": [{ "text": "A) yours", "correct": true }, { "text": "B) your", "correct": false }, { "text": "C) you", "correct": false }, { "text": "D) yourself", "correct": false }] },
+            { "number": 198, "turkish": "O (kız) çok iyi şarkı söyler.", "english": "She sings very ___.", "options": [{ "text": "A) well", "correct": true }, { "text": "B) good", "correct": false }, { "text": "C) better", "correct": false }, { "text": "D) best", "correct": false }] },
+            { "number": 199, "turkish": "Biz dün maç izledik.", "english": "We ___ a match yesterday.", "options": [{ "text": "A) watched", "correct": true }, { "text": "B) watch", "correct": false }, { "text": "C) have watched", "correct": false }, { "text": "D) did watch", "correct": false }] },
+            { "number": 200, "turkish": "Yarın erken gel!", "english": "___ early tomorrow!", "options": [{ "text": "A) Come", "correct": true }, { "text": "B) Comes", "correct": false }, { "text": "C) Coming", "correct": false }, { "text": "D) To come", "correct": false }] }
+        ];
+
+        // Aynı JavaScript kodu (hiçbir değişiklik yok)
+        let currentQuestionIndex = 0;
+        let isFlipped = false;
+        let answerShown = false;
+
+        function initializeQuestion() {
+            const q = questions[currentQuestionIndex];
+            const flashcard = document.getElementById('flashcard');
+            
+            flashcard.classList.remove('flipped');
+            isFlipped = false;
+            answerShown = false;
+
+            document.getElementById('turkishQuestion').textContent = q.turkish;
+            document.getElementById('englishQuestion').textContent = q.english;
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                optionDiv.textContent = opt.text;
+                optionDiv.onclick = (e) => {
+                    e.stopPropagation();
+                    if (!answerShown && opt.correct) showAnswer();
+                };
+                optionsContainer.appendChild(optionDiv);
+            });
+
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+            document.getElementById('nextBtn').disabled = false;
+            document.getElementById('completionSection').style.display = 'none';
+            document.querySelector('.flashcard-container').style.display = 'block';
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function showAnswer() {
+            if (answerShown) return;
+            const q = questions[currentQuestionIndex];
+            const optionDivs = document.querySelectorAll('.option');
+            q.options.forEach((opt, index) => {
+                if (opt.correct) optionDivs[index].classList.add('correct');
+            });
+            answerShown = true;
+            if (!isFlipped) flipCard();
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                initializeQuestion();
+            } else {
+                document.getElementById('completionSection').style.display = 'block';
+                document.querySelector('.flashcard-container').style.display = 'none';
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                initializeQuestion();
+            }
+        }
+
+        // Soruları karıştır ve başlat
+        shuffleArray(questions);
+        initializeQuestion();
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+    </script>
+</body>
+</html>
